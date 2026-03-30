@@ -38,6 +38,16 @@ async def run() -> None:
         loop.add_signal_handler(sig, _stop)
 
     discord_task = asyncio.create_task(discord_client.start(settings.discord_bot_token))
+    def _report_discord_task(task: asyncio.Task) -> None:
+        try:
+            exc = task.exception()
+        except asyncio.CancelledError:
+            logging.getLogger(__name__).info("Discord task cancelled")
+            return
+        if exc:
+            logging.getLogger(__name__).exception("Discord task failed", exc_info=exc)
+
+    discord_task.add_done_callback(_report_discord_task)
     await stop_event.wait()
 
     await discord_client.close()
