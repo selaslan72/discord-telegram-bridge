@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 from collections import defaultdict
 
@@ -8,25 +9,35 @@ from telegram.ext import Application
 
 from bridge.config import Route
 from bridge.formatter import format_discord_message
+from bridge.store import RouteStore
 from bridge.telegram_client import send_html
 
 logger = logging.getLogger(__name__)
 
 
 class DiscordRelayClient(discord.Client):
-    def __init__(self, telegram_app: Application, routes: list[Route]) -> None:
+    def __init__(self, telegram_app: Application, store: RouteStore) -> None:
         intents = discord.Intents.default()
         intents.guilds = True
         intents.messages = True
         intents.message_content = True
         super().__init__(intents=intents)
         self.telegram_app = telegram_app
-        self.routes_by_channel = defaultdict(list)
-        for route in routes:
-            self.routes_by_channel[route.discord_channel_id].append(route)
+        self.store = store
+        self.routes_by_channel: dict[int, list[Route]] = defaultdict(list)
+        self._routes_lock = asyncio.Lock()
 
     async def on_ready(self) -> None:
+        await self.refresh_routes()
         logger.info("Discord bot connected as %s", self.user)
+
+    async def refresh_routes(self) -> None:
+        routes_by_channel: dict[int, list[Route]] = defaultdict(list)
+        for route in await self.store.list_routes():
+            routes_by_channel[route.discord_channel_id].append(route)
+        async with self._routes_lock:
+            self.routes_by_channel = routes_by_channel
+        logger.info("Loaded %s route(s) from database", sum(len(items) for items in routes_by_channel.values()))
 
     async def on_message(self, message: discord.Message) -> None:
         if message.author == self.user:
@@ -34,7 +45,8 @@ class DiscordRelayClient(discord.Client):
         if not message.guild:
             return
 
-        routes = self.routes_by_channel.get(message.channel.id, [])
+        async with self._routes_lock:
+            routes = list(self.routes_by_channel.get(message.channel.id, []))
         if not routes:
             return
 
@@ -61,4 +73,3 @@ class DiscordRelayClient(discord.Client):
                     message.channel.id,
                     route.telegram_chat_id,
                 )
-

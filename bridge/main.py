@@ -4,8 +4,9 @@ import asyncio
 import logging
 import signal
 
-from bridge.config import Settings, load_routes
+from bridge.config import Settings
 from bridge.discord_client import DiscordRelayClient
+from bridge.store import RouteStore
 from bridge.telegram_client import build_application
 
 
@@ -19,9 +20,11 @@ def configure_logging(level: str) -> None:
 async def run() -> None:
     settings = Settings.load()
     configure_logging(settings.log_level)
-    routes = load_routes(settings.routes_file)
-    telegram_app = await build_application(settings.telegram_bot_token)
-    discord_client = DiscordRelayClient(telegram_app=telegram_app, routes=routes)
+    store = RouteStore(settings.database_path)
+    await store.initialize()
+    telegram_app = await build_application(settings.telegram_bot_token, settings, store)
+    discord_client = DiscordRelayClient(telegram_app=telegram_app, store=store)
+    telegram_app.bot_data["discord_client"] = discord_client
 
     stop_event = asyncio.Event()
 

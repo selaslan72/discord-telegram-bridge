@@ -1,13 +1,15 @@
 # Discord to Telegram Bridge
 
-Discord'daki izinli kanal mesajlarini Telegram'a anlik ileten hafif bir bridge botu.
+Discord'daki izinli kanal mesajlarini Telegram'a anlik ileten ve Telegram uzerinden yonetilebilen bridge botu.
 
 ## Neler Yapar
 
 - Belirli Discord kanallarini Telegram chat'lerine relay eder
+- SQLite ile route'lari kalici saklar
+- Telegram komutlari ile route ekleme, silme ve listeleme yapar
 - Kanal bazli filtre uygular
 - Mesaj, ek dosya ve embed ozetlerini Telegram'a yollar
-- Tek bot ile birden fazla kanal eslemesini yonetir
+- Docker ile tek komutta calisabilir
 
 ## Sinirlar
 
@@ -22,38 +24,32 @@ python3 -m venv .venv
 source .venv/bin/activate
 pip install -e .
 cp .env.example .env
-cp config/routes.example.json config/routes.json
 ```
 
 `.env` icine tokenlari yerlestir:
 
 - `DISCORD_BOT_TOKEN`
 - `TELEGRAM_BOT_TOKEN`
-- `ROUTES_FILE`
+- `DATABASE_PATH`
+- `ADMIN_CHAT_IDS`
 
-## Route Yapisi
+`ADMIN_CHAT_IDS` bos birakilirsa komutlari bota yazabilen herkes route yonetebilir. Uretimde bunu hedef Telegram grup veya kendi chat ID'in ile doldurman daha guvenli olur.
 
-`config/routes.json` dosyasi bir dizi obje icerir:
+## Telegram Komutlari
 
-```json
-[
-  {
-    "discord_channel_id": 123456789012345678,
-    "telegram_chat_id": -1001234567890,
-    "allow_bot_messages": false,
-    "keyword_filters": [],
-    "require_everyone_or_here": false
-  }
-]
-```
+- `/start`
+- `/help`
+- `/health`
+- `/routes`
+- `/addroute <discord_channel_id> [telegram_chat_id] [keyword1,keyword2]`
+- `/delroute <route_id>`
+- `/reload`
 
-### Alanlar
+Varsayilan davranis:
 
-- `discord_channel_id`: Takip edilecek Discord kanal ID'si
-- `telegram_chat_id`: Mesajin gidecegi Telegram kanal/grup ID'si
-- `allow_bot_messages`: `true` ise bot mesajlari da iletilir
-- `keyword_filters`: Bos degilse, sadece bu kelimeleri iceren mesajlar iletilir
-- `require_everyone_or_here`: `true` ise sadece `@everyone` veya `@here` mention'li mesajlar iletilir
+- `telegram_chat_id` girmezsen route komutu yazdigin mevcut chat'e eklenir
+- `keyword1,keyword2` verirsen sadece bu kelimeleri iceren mesajlar gecer
+- Bu ilk surumde `allow_bot_messages` ve `require_everyone_or_here` alanlari DB'de var, ama Telegram komutlarindan henuz acilip kapanmiyor
 
 ## Discord Bot Izinleri
 
@@ -75,10 +71,17 @@ Botu hedef grup/kanala ekle ve mesaj gonderebileceginden emin ol. Kanal/grup ID'
 python -m bridge.main
 ```
 
+## Docker
+
+```bash
+cp .env.example .env
+docker compose up --build -d
+```
+
+SQLite verisi `data/bridge.db` altinda kalici tutulur.
+
 ## Sonraki Adimlar
 
-- Telegram komutlari ile route yonetimi
-- SQLite ile dinamik config
-- Docker image
 - Admin panel
-
+- Discord kanal adlarini otomatik cozme
+- Route duzenleme komutlari

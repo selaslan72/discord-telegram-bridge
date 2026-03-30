@@ -1,0 +1,10 @@
+services:
+  bridge:
+    build: .
+    container_name: discord-telegram-bridge
+    restart: unless-stopped
+    env_file:
+      - .env
+    volumes:
+      - ./data:/app/data
+
