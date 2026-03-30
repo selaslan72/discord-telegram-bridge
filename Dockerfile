@@ -7,9 +7,7 @@ ENV PYTHONUNBUFFERED=1
 
 COPY pyproject.toml README.md ./
 COPY bridge ./bridge
-COPY config ./config
 
 RUN pip install --no-cache-dir .
 
 CMD ["python", "-m", "bridge.main"]
-
