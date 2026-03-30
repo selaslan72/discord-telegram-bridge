@@ -1,0 +1,19 @@
+[project]
+name = "discord-telegram-bridge"
+version = "0.1.0"
+description = "Relay selected Discord channel messages to Telegram chats."
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+  "discord.py>=2.4.0,<3.0.0",
+  "python-dotenv>=1.0.1,<2.0.0",
+  "python-telegram-bot>=21.10,<22.0",
+]
+
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["bridge"]
+

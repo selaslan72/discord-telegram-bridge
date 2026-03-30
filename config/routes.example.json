@@ -1,0 +1,10 @@
+[
+  {
+    "discord_channel_id": 123456789012345678,
+    "telegram_chat_id": -1001234567890,
+    "allow_bot_messages": false,
+    "keyword_filters": [],
+    "require_everyone_or_here": false
+  }
+]
+
